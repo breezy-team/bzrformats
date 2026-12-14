@@ -6,7 +6,7 @@ resolver = "2"
 version = "3.5.5"
 
 [workspace.dependencies]
-nix = ">=0.26,<0.32"
+nix = ">=0.26, <0.33"
 patiencediff = { version = "0.3", default-features = false }
 pyo3 = ">=0.28,<0.31"
 pyo3-filelike = "0.5.0"
