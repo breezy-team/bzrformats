@@ -16,7 +16,7 @@ log = { workspace = true }
 chrono = { workspace = true }
 sha1 = { workspace = true }
 vcs-graph = "3.5.0"
-walkdir = "2"
+walkdir = "3"
 indexmap = "2"
 
 [features]
