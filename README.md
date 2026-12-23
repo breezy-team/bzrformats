@@ -32,7 +32,7 @@ pip install bzrformats
 
 Building from source requires:
 
-- Python >= 3.10, < 3.15
+- Python >= 3.11, < 3.16
 - A Rust toolchain (for the compiled extensions)
 - Cython >= 0.29
 
