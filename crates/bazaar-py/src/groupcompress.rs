@@ -1,6 +1,7 @@
 use bazaar::groupcompress::compressor::GroupCompressor;
 use bazaar::versionedfile::Key;
 use pyo3::exceptions::{PyKeyError, PyRuntimeError, PyValueError};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList, PySet, PyTuple};
 use pyo3::wrap_pyfunction;
@@ -2532,6 +2533,13 @@ struct GCGraphIndex {
 
 #[pymethods]
 impl GCGraphIndex {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.graph_index)?;
+        visit.call(&self.is_locked)?;
+        visit.call(self.add_callback.as_ref())?;
+        visit.call(self.key_dependencies.as_ref())
+    }
+
     #[new]
     #[pyo3(signature = (
         graph_index,
@@ -3278,6 +3286,22 @@ pub struct GroupCompressVersionedFiles {
 
 #[pymethods]
 impl GroupCompressVersionedFiles {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        // The pure store holds its own references to these objects, and each
+        // reference has to be visited.
+        visit.call(&self.pure.index().0)?;
+        visit.call(&self.pure.access().0)?;
+        visit.call(&self.pure.block_cache().py_cache)?;
+        visit.call(&self.index_obj)?;
+        visit.call(&self.access_obj)?;
+        visit.call(&self.unadded_refs)?;
+        visit.call(&self.group_cache)?;
+        for vf in &self.immediate_fallback_vfs {
+            visit.call(vf)?;
+        }
+        Ok(())
+    }
+
     #[new]
     #[pyo3(signature = (index, access, delta=true, _unadded_refs=None, _group_cache=None))]
     fn new(

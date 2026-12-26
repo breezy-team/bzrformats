@@ -424,6 +424,7 @@ def load_tests(loader, basic_tests, pattern):
         "test_controldir",
         "test_dirstate",
         "test_errors",
+        "test_gc",
         "test_generate_ids",
         "test_groupcompress",
         "test_hashcache",

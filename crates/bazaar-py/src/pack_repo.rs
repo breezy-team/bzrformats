@@ -16,6 +16,7 @@ use bazaar::pack_repo::{
     reload_decision, split_raw_records, IndexKind, ReloadDecision,
 };
 use pyo3::exceptions::{PyAssertionError, PyKeyError, PyStopIteration, PyTypeError};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::import_exception;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList, PyTuple};
@@ -79,6 +80,14 @@ pub struct DirectPackAccess {
 
 #[pymethods]
 impl DirectPackAccess {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.indices)?;
+        visit.call(self.reload_func.as_ref())?;
+        visit.call(self.flush_func.as_ref())?;
+        visit.call(self.container_writer.as_ref())?;
+        visit.call(self.write_index.as_ref())
+    }
+
     #[new]
     #[pyo3(signature = (index_to_packs, reload_func=None, flush_func=None))]
     fn new(

@@ -5,6 +5,7 @@ use bazaar::index::{
     ParsedRangeMap as RsParsedRangeMap, RawNode,
 };
 use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::import_exception;
 use pyo3::prelude::*;
 use pyo3::types::{PyAnyMethods, PyBytes, PyDict, PyList, PyTuple};
@@ -1081,6 +1082,27 @@ struct PyCombinedGraphIndex {
 
 #[pymethods]
 impl PyCombinedGraphIndex {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.indices_list)?;
+        visit.call(&self.index_names_list)?;
+        // Collection can start while this thread holds one of the locks, so
+        // skip what is locked rather than wait for it.
+        if let Ok(siblings) = self.sibling_indices.try_lock() {
+            for index in siblings.iter() {
+                visit.call(index)?;
+            }
+        }
+        if let Ok(reload_func) = self.reload_func.try_lock() {
+            visit.call(reload_func.as_ref())?;
+        }
+        Ok(())
+    }
+
+    fn __clear__(&mut self) {
+        self.sibling_indices.get_mut().unwrap().clear();
+        *self.reload_func.get_mut().unwrap() = None;
+    }
+
     #[new]
     #[pyo3(signature = (indices, reload_func = None))]
     fn new(
