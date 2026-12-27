@@ -22,7 +22,7 @@ classifiers = [
 ]
 requires-python = ">=3.11,<3.16"
 dependencies = ["catalogus", "patiencediff", "vcsgraph"]
-version = "3.5.5"
+version = "3.5.6"
 
 [project.urls]
 Homepage = "https://www.breezy-vcs.org/"
