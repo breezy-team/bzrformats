@@ -1,5 +1,6 @@
 use bazaar::pack;
 use pyo3::exceptions::{PyStopIteration, PyTypeError, PyValueError};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::import_exception;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyList, PyTuple};
@@ -195,6 +196,10 @@ struct ContainerWriter {
 
 #[pymethods]
 impl ContainerWriter {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.write_func)
+    }
+
     #[new]
     fn new(write_func: Py<PyAny>) -> Self {
         Self {

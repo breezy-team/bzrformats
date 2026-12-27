@@ -10,6 +10,7 @@ use bazaar::knit::{
 };
 use bazaar::transport::Transport as _;
 use pyo3::exceptions::{PyKeyError, PyNotImplementedError, PyRuntimeError, PyValueError};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList, PySet, PyTuple};
 use std::cell::RefCell;
@@ -3904,6 +3905,15 @@ pub struct PyKndxIndex {
 
 #[pymethods]
 impl PyKndxIndex {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.transport_obj)?;
+        visit.call(&self.mapper_obj)?;
+        visit.call(&self.get_scope)?;
+        visit.call(&self.allow_writes)?;
+        visit.call(&self.is_locked)?;
+        visit.call(&self.scope)
+    }
+
     #[new]
     fn new(
         _py: Python<'_>,
@@ -4598,6 +4608,12 @@ pub struct PyKnitGraphIndex {
 
 #[pymethods]
 impl PyKnitGraphIndex {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.graph_index)?;
+        visit.call(&self.is_locked)?;
+        visit.call(self.inner.add_callback.as_ref().map(|cb| &cb.0))
+    }
+
     #[new]
     #[pyo3(signature = (graph_index, is_locked, deltas=false, parents=true, add_callback=None, track_external_parent_refs=false))]
     fn new(
@@ -6207,6 +6223,16 @@ pub struct PyKnitVersionedFiles {
 
 #[pymethods]
 impl PyKnitVersionedFiles {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.index_obj)?;
+        visit.call(&self.access_obj)?;
+        visit.call(&self.reload_func)?;
+        for vf in &self.immediate_fallback_vfs {
+            visit.call(vf)?;
+        }
+        Ok(())
+    }
+
     #[new]
     #[pyo3(signature = (index, data_access, max_delta_chain=200, annotated=false, reload_func=None))]
     fn new(

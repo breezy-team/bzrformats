@@ -5,6 +5,7 @@ use bazaar::chk_map::{
     LeafNode as RsLeafNode, SearchKeyFunc, SearchPrefix,
 };
 use pyo3::exceptions::PyNotImplementedError;
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBytes, PyDict, PyList, PyString, PyTuple};
@@ -1232,6 +1233,11 @@ impl InternalNode {
 
 #[pymethods]
 impl InternalNode {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.items)?;
+        visit.call(self.search_key_callable.as_ref())
+    }
+
     #[new]
     #[pyo3(signature = (prefix = None, search_key_func = None))]
     fn new(
@@ -2535,6 +2541,12 @@ pub struct CHKMap {
 
 #[pymethods]
 impl CHKMap {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.store)?;
+        visit.call(&self.root_node)?;
+        visit.call(self.search_key_callable.as_ref())
+    }
+
     #[new]
     #[pyo3(signature = (store, root_key, search_key_func = None))]
     fn new(

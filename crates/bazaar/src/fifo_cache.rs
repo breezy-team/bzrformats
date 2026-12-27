@@ -154,6 +154,13 @@ impl<K, V, I: KeyIndex<Key = K>> FifoCache<K, V, I> {
             .filter_map(move |slot| self.entries.get(slot).map(|e| &e.key))
     }
 
+    /// Keys and values, in no particular order.
+    pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
+        self.entries
+            .values()
+            .map(|entry| (&entry.key, &entry.value))
+    }
+
     /// Insert an entry weighing `size`, replacing and re-queueing any entry
     /// already under `key`. Returns the displaced entry, if there was one.
     pub fn insert(&mut self, key: K, value: V, size: usize) -> Result<Option<(K, V)>, I::Error> {

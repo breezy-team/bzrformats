@@ -9,6 +9,7 @@
 
 use bazaar::fifo_cache::{FifoCache as FifoCore, KeyIndex, Slot};
 use bazaar::lru_cache::{LruOrder, NodeId};
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 use std::collections::HashMap;
@@ -37,6 +38,13 @@ struct LruNode {
 
 #[pymethods]
 impl LruNode {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.key)?;
+        visit.call(&self.value)?;
+        visit.call(self.prev.as_ref())?;
+        visit.call(&self.next_key)
+    }
+
     fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
         let prev_key = match &self.prev {
             Some(p) => p.borrow(py).key.bind(py).repr()?.to_string(),
@@ -103,6 +111,20 @@ impl LruSizeCache {
 
 #[pymethods]
 impl LruSizeCache {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        for (key, value) in self.entries.values() {
+            visit.call(key)?;
+            visit.call(value)?;
+        }
+        visit.call(&self.key_to_id)?;
+        visit.call(self.compute_size.as_ref())
+    }
+
+    fn __clear__(&mut self) {
+        self.entries.clear();
+        self.compute_size = None;
+    }
+
     #[new]
     #[pyo3(signature = (max_size=1024 * 1024, after_cleanup_size=None, compute_size=None))]
     fn new(
@@ -394,6 +416,25 @@ impl LruCache {
 
 #[pymethods]
 impl LruCache {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        for (key, value) in self.entries.values() {
+            visit.call(key)?;
+            visit.call(value)?;
+        }
+        visit.call(&self.key_to_id)?;
+        if let Some((head, tail, nodes)) = &self.chain {
+            visit.call(head.as_ref())?;
+            visit.call(tail.as_ref())?;
+            visit.call(nodes)?;
+        }
+        Ok(())
+    }
+
+    fn __clear__(&mut self) {
+        self.entries.clear();
+        self.chain = None;
+    }
+
     #[new]
     #[pyo3(signature = (max_cache=100, after_cleanup_count=None))]
     fn new(py: Python<'_>, max_cache: usize, after_cleanup_count: Option<usize>) -> Self {
@@ -764,6 +805,15 @@ impl FifoCache {
 
 #[pymethods]
 impl FifoCache {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        for (key, value) in self.core.iter() {
+            visit.call(key)?;
+            visit.call(value)?;
+        }
+        visit.call(&self.core.index().map)?;
+        visit.call(&self.cleanup)
+    }
+
     #[new]
     #[pyo3(signature = (max_cache=100, after_cleanup_count=None))]
     fn new(py: Python<'_>, max_cache: usize, after_cleanup_count: Option<usize>) -> Self {
@@ -1000,6 +1050,10 @@ impl FifoSizeCache {
 
 #[pymethods]
 impl FifoSizeCache {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(self.compute_size.as_ref())
+    }
+
     #[new]
     #[pyo3(signature = (max_size=1024 * 1024, after_cleanup_size=None, compute_size=None))]
     fn new(

@@ -9,6 +9,7 @@ use pyo3::class::basic::CompareOp;
 use pyo3::exceptions::{
     PyIndexError, PyKeyError, PyNotImplementedError, PyTypeError, PyValueError,
 };
+use pyo3::gc::{PyTraverseError, PyVisit};
 use pyo3::prelude::*;
 use pyo3::pyclass_init::PyClassInitializer;
 use pyo3::types::{PyBytes, PyDict, PyList, PyString, PyTuple};
@@ -2152,6 +2153,14 @@ pub struct CHKInventory {
 
 #[pymethods]
 impl CHKInventory {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(self.id_to_entry.as_ref())?;
+        visit.call(self.parent_id_basename_to_file_id.as_ref())?;
+        visit.call(&self.fileid_to_entry_cache)?;
+        visit.call(&self.path_to_fileid_cache)?;
+        visit.call(&self.children_cache)
+    }
+
     #[new]
     #[pyo3(signature = (search_key_name=None))]
     fn new(py: Python<'_>, search_key_name: Option<&[u8]>) -> PyResult<Self> {
