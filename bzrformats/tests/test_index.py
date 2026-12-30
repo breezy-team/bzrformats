@@ -1471,6 +1471,15 @@ class TestCombinedGraphIndex(TestCaseWithMemoryTransport):
             trans.delete(fname)
         return idx, reload_counter
 
+    def test_init_copies_caller_indices_list(self):
+        """CombinedGraphIndex must not mutate the list it was given."""
+        idx1 = self.make_index("one", 0, nodes=[((b"key1",), b"", ())])
+        idx2 = self.make_index("two", 0, nodes=[((b"key2",), b"", ())])
+        caller_list = [idx1]
+        combined = _mod_index.CombinedGraphIndex(caller_list)
+        combined.insert_index(0, idx2, "two")
+        self.assertEqual([idx1], caller_list)
+
     def test_open_missing_index_no_error(self):
         """Test open missing index no error."""
         trans = self.get_transport()

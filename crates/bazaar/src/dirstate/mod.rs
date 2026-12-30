@@ -908,6 +908,15 @@ impl DirState {
             }
         }
 
+        // A versioned tree reference whose tree isn't checked out is just an
+        // (empty) directory on disk; it is still a tree reference.
+        let disk_kind = path_info.and_then(|info| match info.kind {
+            Some(crate::osutils::Kind::Directory) if target_minikind == Kind::TreeReference => {
+                Some(crate::osutils::Kind::TreeReference)
+            }
+            kind => kind,
+        });
+
         let file_id = entry_key.file_id.clone();
         let mut source_minikind = source_details.minikind;
         let mut source_details_mut = source_details.clone();
@@ -971,7 +980,7 @@ impl DirState {
                 // `BadFileKindError` to callers; mirrors how the
                 // original Python dirstate fails out via
                 // `entry_factory[kind]` lookup.
-                let target_kind = info.kind.ok_or_else(|| ProcessEntryError::BadFileKind {
+                let target_kind = disk_kind.ok_or_else(|| ProcessEntryError::BadFileKind {
                     path: info.abspath.clone(),
                     mode: info.stat.mode,
                 })?;
@@ -1148,7 +1157,7 @@ impl DirState {
                         old_basename: None,
                         new_basename: Some(entry_key.basename.clone()),
                         source_kind: None,
-                        target_kind: info.kind,
+                        target_kind: disk_kind,
                         source_exec: None,
                         target_exec: Some(te),
                     }),

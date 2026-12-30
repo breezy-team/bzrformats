@@ -10,7 +10,9 @@ use std::collections::HashSet;
 ///
 /// Comment lines (starting with `#`) and blank lines are skipped; the rest are
 /// normalized via [`normalize_pattern`].
-pub fn parse_ignore_file(data: &[u8]) -> HashSet<String> {
+///
+/// `filename` is the name used for the file in warnings.
+pub fn parse_ignore_file(data: &[u8], filename: &str) -> HashSet<String> {
     let mut ignored = HashSet::new();
 
     let unicode_lines: Vec<String> = match std::str::from_utf8(data) {
@@ -22,7 +24,8 @@ pub fn parse_ignore_file(data: &[u8]) -> HashSet<String> {
                 match std::str::from_utf8(line) {
                     Ok(s) => lines.push(s.to_string()),
                     Err(_) => log::warn!(
-                        ".bzrignore: On Line #{}, malformed utf8 character. Ignoring line.",
+                        "{}: On Line #{}, malformed utf8 character. Ignoring line.",
+                        filename,
                         line_number + 1
                     ),
                 }
@@ -46,7 +49,7 @@ mod tests {
     use super::*;
 
     fn parse(data: &[u8]) -> Vec<String> {
-        let mut v: Vec<String> = parse_ignore_file(data).into_iter().collect();
+        let mut v: Vec<String> = parse_ignore_file(data, ".bzrignore").into_iter().collect();
         v.sort();
         v
     }
@@ -57,7 +60,7 @@ mod tests {
 
     #[test]
     fn empty() {
-        assert!(parse_ignore_file(b"").is_empty());
+        assert!(parse_ignore_file(b"", ".bzrignore").is_empty());
     }
 
     #[test]
@@ -119,7 +122,7 @@ mod tests {
             input.extend_from_slice(line);
             input.push(b'\n');
         }
-        let ignored = parse_ignore_file(&input);
+        let ignored = parse_ignore_file(&input, ".bzrignore");
         assert_eq!(
             ignored,
             set(&[
@@ -137,13 +140,16 @@ mod tests {
 
     #[test]
     fn parse_empty() {
-        assert_eq!(parse_ignore_file(b""), HashSet::new());
+        assert_eq!(parse_ignore_file(b"", ".bzrignore"), HashSet::new());
     }
 
     #[test]
     fn parse_non_utf8() {
         // Lines with non utf8 characters should be discarded.
-        let ignored = parse_ignore_file(b"utf8filename_a\ninvalid utf8\x80\nutf8filename_b\n");
+        let ignored = parse_ignore_file(
+            b"utf8filename_a\ninvalid utf8\x80\nutf8filename_b\n",
+            ".bzrignore",
+        );
         assert_eq!(ignored, set(&["utf8filename_a", "utf8filename_b"]));
     }
 }
