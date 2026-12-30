@@ -5808,6 +5808,52 @@ fn versioned_file_row(
 // for the simpler unversioned-emission case.
 
 #[test]
+fn iter_changes_tree_reference_not_checked_out() {
+    // The nested tree is just an empty directory on disk, without any
+    // control directory.
+    let mut t = MemoryTransport::new();
+    t.set_fs(b"", dir_stat(), None);
+    t.set_fs(b"nested", dir_stat(), None);
+    let mut state = add_fixture();
+    state
+        .add(
+            b"nested",
+            b"",
+            b"nested",
+            b"nested-id",
+            crate::osutils::Kind::TreeReference,
+            0,
+            NULLSTAT,
+            b"nested-revid",
+        )
+        .expect("add tree reference");
+    let changes = run_iter_changes(
+        &mut state,
+        &t,
+        false,
+        false,
+        std::collections::HashSet::from([Vec::new()]),
+    );
+    let kinds: Vec<_> = changes
+        .iter()
+        .map(|c| (c.file_id.as_slice(), c.target_kind))
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![
+            (
+                b"TREE_ROOT".as_slice(),
+                Some(crate::osutils::Kind::Directory)
+            ),
+            (
+                b"nested-id".as_slice(),
+                Some(crate::osutils::Kind::TreeReference)
+            ),
+        ]
+    );
+}
+
+#[test]
 fn iter_changes_empty_state_empty_fs_yields_only_root() {
     let mut t = MemoryTransport::new();
     t.set_fs(b"", dir_stat(), None);
