@@ -48,7 +48,13 @@ class RetryWithNewPacks(BzrFormatsError):
         self.context = context
         self.reload_occurred = reload_occurred
         self.exc_info = exc_info
-        self.orig_error = exc_info[1]
+        # Render the error now, so that an exception with a broken __str__
+        # can't make this one unprintable later.
+        orig_error = exc_info[1]
+        try:
+            self.orig_error = str(orig_error)
+        except Exception:
+            self.orig_error = f"<{type(orig_error).__name__}: unprintable>"
         # TODO: The global error handler should probably treat this by
         #       raising/printing the original exception with a bit about
         #       RetryWithNewPacks also not being caught
